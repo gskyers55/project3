@@ -49,12 +49,23 @@ class Header:
 # ---------- node ----------
 
 class Node:
+    live = 0        # how many Node objects exist right now
+    peak = 0        # the most that have existed at once (the spec allows 3)
+
     def __init__(self, block_id, parent=0):
+        Node.live += 1
+        Node.peak = max(Node.peak, Node.live)
         self.block_id = block_id
         self.parent = parent
         self.keys = []
         self.values = []
         self.children = [0] * MAX_CHILDREN
+
+    def __del__(self):
+        Node.live -= 1
+
+    def is_leaf(self):
+        return self.children[0] == 0
 
     def pack(self):
         n = len(self.keys)
@@ -153,6 +164,58 @@ def need_args(args, count, usage):
         raise IndexFileError(f"usage: {usage}")
 
 
+# ---------- searching and inserting ----------
+
+def position_in(node, key):
+    """Index of the first key in the node that is >= key (len(keys) if none)."""
+    i = 0
+    while i < len(node.keys) and key > node.keys[i]:
+        i += 1
+    return i
+
+
+def find(f, header, key):
+    """Return the value stored for key, or None. Holds one node at a time."""
+    if header.root == 0:
+        return None
+    node = read_node(f, header.root)
+    while True:
+        i = position_in(node, key)
+        if i < len(node.keys) and node.keys[i] == key:
+            return node.values[i]
+        if node.is_leaf():
+            return None
+        node = read_node(f, node.children[i])
+
+
+def insert_key(f, header, key, value):
+    """Insert a key that is known not to be in the tree yet (no splitting yet)."""
+    if header.root == 0:                        # empty tree: the first node becomes the root
+        node = Node(header.next_block)
+        node.keys = [key]
+        node.values = [value]
+        write_node(f, node)
+        header.root = node.block_id
+        header.next_block += 1
+        write_header(f, header)
+        return
+
+    node = read_node(f, header.root)
+    if len(node.keys) == MAX_KEYS:
+        raise IndexFileError("the root is full and splitting is not implemented yet")
+    while True:
+        i = position_in(node, key)
+        if node.is_leaf():
+            node.keys.insert(i, key)
+            node.values.insert(i, value)
+            write_node(f, node)
+            return
+        child = read_node(f, node.children[i])
+        if len(child.keys) == MAX_KEYS:
+            raise IndexFileError("a node on the path is full and splitting is not implemented yet")
+        node = child
+
+
 # ---------- commands ----------
 
 def cmd_create(args):
@@ -173,16 +236,25 @@ def cmd_insert(args):
     key = parse_uint(args[1], "key")
     value = parse_uint(args[2], "value")
     f, header = open_index(args[0])
-    f.close()
-    raise IndexFileError("insert is not implemented yet")
+    try:
+        if find(f, header, key) is not None:
+            raise IndexFileError(f"key {key} already exists")
+        insert_key(f, header, key, value)
+    finally:
+        f.close()
 
 
 def cmd_search(args):
     need_args(args, 2, "project3 search <indexfile> <key>")
     key = parse_uint(args[1], "key")
     f, header = open_index(args[0])
-    f.close()
-    raise IndexFileError("search is not implemented yet")
+    try:
+        value = find(f, header, key)
+    finally:
+        f.close()
+    if value is None:
+        raise IndexFileError(f"key {key} not found")
+    print(f"{key},{value}")
 
 
 def cmd_load(args):

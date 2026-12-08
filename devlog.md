@@ -16,4 +16,14 @@ Dec 6 22:52
 
 Next session i need to write search and insert into a tree that does not need splitting yet in which the part that im worried about is the limit of 3 nodes in memory and when a full child is pslit, the three nodes should be parent, the full child, and the new sibling, but the children that move to the new sibling need their parent id updated, and they live on disk. Loading them would be a fourth node unless I load, fix, write, and drop them one at a time and work out the order of that before the session after that one.
 
-### Session 2 End
+### Session 1 End
+
+## Session 2 Start Dec 6 15:47 
+
+The goal for todays session is to implement `search` that works on a tree of any depth and `insert` that handles every case that doesn't need a split in which i build that and test it before handing it over
+
+the search works by starting at the root and scan its key for the first one that's greater than or equal to your key where if it matches then its done but otherwise it follows the chidl pointer at that same positon or ir stops if the node is a leaf
+
+The insert without splits works by the empty-tree case where a new node becomes block 1, adn the headers root and enxt block fields change, and then the case where the root is a leaf with room: insert in sorted position and rewrite that block 
+
+overall plan is to test with a few keys, then 19 and say what i find 

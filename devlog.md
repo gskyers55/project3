@@ -1,4 +1,4 @@
-### Session 1 Start Dec 6 20:14
+## Session 1 Start Dec 6 20:14
 
 I set up the repo and built the file format layer which are the header, the node packing and unpacking, the create command, and a check that an index file is valid. the functions insert, search, load, print, and extrack already check their arguments and the index file, but the real work for them is still to come, and i wrote a test script which is the test_format file and it passes all of its checks as well as bad input tries to make sure that it runs only when it has the correct inputs
 
@@ -12,11 +12,11 @@ i made it so that create opens the file in 'xb' and that fials if the file alrea
 Should be noted that the spec does not say what search or print output should be and i have no reference for either to compare against so i decided that search prints key,value on one line, a missing key prints an error to stderr and exits with status 1, print shows one key,value line per pair in ascending key order, and inserting a key that already exists is an error, I chose the key,value form because extract has to write comma separated pairs, so print and extract can agree
 
 
-Dec 6 22:52
+### Dec 6 22:52
 
 Next session i need to write search and insert into a tree that does not need splitting yet in which the part that im worried about is the limit of 3 nodes in memory and when a full child is pslit, the three nodes should be parent, the full child, and the new sibling, but the children that move to the new sibling need their parent id updated, and they live on disk. Loading them would be a fourth node unless I load, fix, write, and drop them one at a time and work out the order of that before the session after that one.
 
-### Session 1 End
+## Session 1 End
 
 ## Session 2 Start Dec 6 15:47 
 
@@ -27,3 +27,22 @@ the search works by starting at the root and scan its key for the first one that
 The insert without splits works by the empty-tree case where a new node becomes block 1, adn the headers root and enxt block fields change, and then the case where the root is a leaf with room: insert in sorted position and rewrite that block 
 
 overall plan is to test with a few keys, then 19 and say what i find 
+
+
+### Dec 6 16:53 
+
+Finished session 2 and the serach now works on a tree of any depth, and insert works for every case that doesn't need a split in which both test scripts pass 
+
+the search starts at the root and scans its keys for the first one that is freater than or equal to the key I wanted it to have, if it is equal then it returns the value and if not it follows the child pointer at that same position or it gives up if the node is a leaf. That and it only holds one node at a time, and the counter I added to the class reported a peak of 2 where the frist insert on an empty tree makes block 1 the root and updates the header, and later inserts put the key in sorted positions inside the leaf 
+
+
+i checked for a duplicate with a read only search before any insert and i did this because once splitting exists, an insert on the way down might split a node before i find out the key was already there, and the file would change even though the insert was rejected 
+
+the 20th key is refused with an error for now because the root is full and needs a split, and i knew this would happen in which my tests even confirmed which 
+
+
+The splits don't exist yet so the tests include a tree with a root and three leaves so i could check that search follows child pointers that insert goes down to the right leaf. 
+
+next session will be big because i will need to split a full node and the tree nodes in memory will be the parent, the full child, and the new sibling but the children that move to the new sibling need their parent field updates, and they are on disk, i need to load, fix, write, and drop them one at a time so i never hold more than three and after that load, print and extract 
+
+

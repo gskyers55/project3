@@ -16,7 +16,7 @@ Should be noted that the spec does not say what search or print output should be
 
 Next session i need to write search and insert into a tree that does not need splitting yet in which the part that im worried about is the limit of 3 nodes in memory and when a full child is pslit, the three nodes should be parent, the full child, and the new sibling, but the children that move to the new sibling need their parent id updated, and they live on disk. Loading them would be a fourth node unless I load, fix, write, and drop them one at a time and work out the order of that before the session after that one.
 
-## Session 1 End
+### Session 1 End
 
 ## Session 2 Start Dec 6 15:47 
 
@@ -46,7 +46,7 @@ The splits don't exist yet so the tests include a tree with a root and three lea
 next session will be big because i will need to split a full node and the tree nodes in memory will be the parent, the full child, and the new sibling but the children that move to the new sibling need their parent field updates, and they are on disk, i need to load, fix, write, and drop them one at a time so i never hold more than three and after that load, print and extract 
 
 
-### Session 3 End
+### Session 2 End
 
 
 ## Session 3 Start Dec 10 00:45
@@ -55,4 +55,18 @@ The goal for todays session is adding splitting full nodes , then load, print, a
 
 A full node has 19 keys, and the median moves up into the parent, the lower 8 keys aray and the upper 9 goto a new sibling along with the upper 10 children
 
+
+### Dec 11 22:12 
+
+Finished session 3 Inserts now split full nodes, and load, print, and extract work. All three test scripts pass with 0 failures.
+
+A split works like this. When a node is full (19 keys), its median key moves up into the parent, the lower 9 keys stay, and the upper 9 keys and 10 children move to a new sibling. I split full nodes on the way down, so by the time I reach a leaf it always has room, and I never have to climb back up. When the root is full I make a new root above it, which is the only way the tree gets taller.
+
+The part I had open from last session was the 3-node limit. During a split, the three nodes in memory are the parent, the full child, and the new sibling. The children that move to the sibling still say the old node is their parent, and loading them while holding those three would be a fourth. So split_child writes everything, returns the ids of the moved children, and fix_parents loads each one on its own, updates its parent field, writes it, and drops it before loading the next. That keeps the count at three: the parent, the child, and one grandchild. I added a counter to the Node class, and the tests report a peak of exactly 3, so the limit is reached and never exceeded.
+
+print and extract use a walk that does not use recursion. A recursive walk holds a node for every level of the tree, which would break the limit on a deep tree. Instead the walk goes down to the leftmost leaf, and when it finishes a node it climbs up using the parent pointer and finds which child it came from, to know which key comes next. That means wrong parent pointers would break print, so the parent fix after a split matters. The test builds a 4-level tree from 3000 ascending keys to check this.
+
+Next sessions goal is for the final testing against the spec, a readme since the commands ran to test and output things in this program are a little bit extravagent and to pack it up and ship it, and posibly test what happens with bad input like a directory instead of a file. 
+
+### Session 3 End 
 

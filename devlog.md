@@ -46,3 +46,13 @@ The splits don't exist yet so the tests include a tree with a root and three lea
 next session will be big because i will need to split a full node and the tree nodes in memory will be the parent, the full child, and the new sibling but the children that move to the new sibling need their parent field updates, and they are on disk, i need to load, fix, write, and drop them one at a time so i never hold more than three and after that load, print and extract 
 
 
+### Session 3 End
+
+
+## Session 3 Start Dec 10 00:45
+
+The goal for todays session is adding splitting full nodes , then load, print, and extract 
+
+A full node has 19 keys, and the median moves up into the parent, the lower 8 keys aray and the upper 9 goto a new sibling along with the upper 10 children
+
+

@@ -70,3 +70,11 @@ Next sessions goal is for the final testing against the spec, a readme since the
 
 ### Session 3 End 
 
+## Session 4 Start Dec 11 22:25
+
+the goal for this session is to test the whole program against the spec and write out the readme and run the checks, i still think that there is a possibility that some tings could break like odd numbers in arguments, directories used as files or csv oddities
+
+the last thing is that we still havent receieved what testing.sh should've looked like so ive kept it as key,value 
+
+
+

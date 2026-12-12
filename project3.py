@@ -150,10 +150,12 @@ def open_index(path):
 # ---------- argument helpers ----------
 
 def parse_uint(text, name):
-    try:
-        n = int(text)
-    except ValueError:
+    # int() alone also accepts things like '1_000', '+7', ' 8', and non-ASCII digits,
+    # so require plain ASCII digits (with an optional leading '-', rejected below as out of range).
+    digits = text[1:] if text.startswith("-") else text
+    if not (digits.isascii() and digits.isdigit()):
         raise IndexFileError(f"{name} '{text}' is not an integer")
+    n = int(text)
     if n < 0 or n > MAX_UINT:
         raise IndexFileError(f"{name} '{text}' is out of range (0 to {MAX_UINT})")
     return n
@@ -426,6 +428,10 @@ def main():
     except IndexFileError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
+    except BrokenPipeError:
+        # The reader of our output (for example 'head') closed early. That is not an error.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        sys.exit(0)
 
 
 if __name__ == "__main__":

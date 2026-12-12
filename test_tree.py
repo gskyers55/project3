@@ -172,9 +172,20 @@ check("original value kept for the duplicated key", run("search", fresh, "10")[1
 
 # load into an index that already has data
 code, out, err = run("load", path, csv)
-check("load into a populated index works", code == 0 and not verify_tree(path)[0])
+overlap = {k for k, _ in pairs} & set(keys)         # random keys can collide with existing ones
+check("load into a populated index works (status 1 only if keys overlapped)",
+      code == (1 if overlap else 0) and not verify_tree(path)[0])
 check("loaded + existing pairs are all there",
       len(run("print", path)[1].splitlines()) == len(set(keys) | {k for k, _ in pairs}))
+
+
+# ---- print piped into a reader that quits early must not crash ----
+proc = subprocess.Popen([sys.executable, "project3.py", "print", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+first = proc.stdout.readline()
+proc.stdout.close()
+errtext = proc.stderr.read()
+proc.wait()
+check("print into a closed pipe prints no traceback", "Traceback" not in errtext and first.strip() != "")
 
 print(f"\n{failures} failure(s)")
 sys.exit(1 if failures else 0)

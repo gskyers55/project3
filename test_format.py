@@ -82,5 +82,13 @@ open(existing, "w").write("keep me")
 check("extract refuses an existing file", "already exists" in run("extract", idx, existing)[2])
 check("extract left the existing file alone", open(existing).read() == "keep me")
 
+
+# strict integer parsing: int() alone would accept all of these
+for bad_text in ("1_000", "+7", " 8", "\u0661\u0662", "5.0", "0x10", "", "--3"):
+    code, out, err = run("search", idx, bad_text)
+    check(f"key {bad_text!r} is rejected as not an integer", code == 1 and "not an integer" in err)
+check("a plain number still works", "not found" in run("search", idx, "12345")[2])
+check("a number with a leading zero still works", "not found" in run("search", idx, "007")[2])
+
 print(f"\n{failures} failure(s)")
 sys.exit(1 if failures else 0)

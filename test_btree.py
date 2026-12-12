@@ -75,8 +75,12 @@ code, out, err = run("insert", idx, str(keys[0]), "7")
 check("duplicate key is rejected", code == 1 and "already exists" in err)
 check("duplicate leaves the file unchanged", open(idx, "rb").read() == snapshot)
 code, out, err = run("insert", idx, "5000", "1")
-check("20th key is refused for now (needs a split)", code == 1 and "splitting" in err)
-check("refused insert leaves the file unchanged", open(idx, "rb").read() == snapshot)
+check("20th insert succeeds by splitting the full root", code == 0)
+h = header_on_disk(idx)
+check("split made a new root (block 2) and a sibling (block 3)", (h.root, h.next_block) == (2, 4))
+check("new root holds only the median key", len(node_on_disk(idx, 2).keys) == 1)
+check("every key still findable after the split",
+      all(run("search", idx, str(k))[0] == 0 for k in keys + [5000]))
 
 idx = new_index("extremes.idx")
 big = 2 ** 64 - 1
